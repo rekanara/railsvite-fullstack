@@ -49,6 +49,12 @@ scripts/e2e.sh                                                # browser e2e (Pla
 API_BASE_URL=http://localhost:3000/api/v1 scripts/smoke.sh   # SUPER_ADMIN_* must not require 2FA
 ```
 
+Contract parity with the Go backend (on demand): run a govite API and this API against throwaway databases seeded with the same super admin, then
+
+```bash
+scripts/parity.py http://localhost:3001/api/v1 http://localhost:3000/api/v1   # exit 1 on any status/error/shape drift
+```
+
 ## Adding a frontend (e.g. SEO landing)
 
 ```bash
