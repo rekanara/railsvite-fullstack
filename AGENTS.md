@@ -1,34 +1,33 @@
-# govite-fullstack
+# railsvite-fullstack
 
-Go port of a NestJS starter (monorepo-fullstack). HTTP contract (paths, envelope, cookies, error codes) is kept identical so the admin app works unchanged.
+Rails port of the Go starter (govite-fullstack). HTTP contract (paths, envelope, cookies, error codes) is kept identical so the admin app works unchanged.
 
 ## Layout
 
-- `be/`: one Go module (`govite`). `cmd/api` = server + `migrate` + `seed` subcommands; `cmd/gen` = policy to TS. Feature packages in `internal/<feature>` (`auth`, `account`, `users`, `roles`, `audit`, `settings`, `system`, `announcements`, `notify`, `files`, `integrations`, `rbac`), each split into `domain`, `application`, `infrastructure`, `interface/http` (rules in `be/ARCHITECTURE.md`). Shared: `internal/kernel` (errors, principal, ports), `internal/policy`, `internal/platform/{config,httpx,postgres,crypto,mail,storage,fcm,xport,docs}`. Composition root: `internal/server/wire.go`.
+- `be/`: Rails 8.1 API-only app on Ruby 4.0 (`.ruby-version`). Controllers in `app/controllers/api/v1` (self-service under `account/`), cross-cutting concerns in `app/controllers/concerns`, domain rules in `app/models`, multi-model flows in `app/services`, jobs in `app/jobs`. Map from the Go packages in `be/ARCHITECTURE.md`.
 - `fe/`: pnpm workspace, no Turbo. `apps/admin` (package `admin`), `packages/ui` (`@app/ui`), `packages/contracts` (`@app/contracts`, consumed from `src`, no build).
 - `docker-compose.yml` at root: infra only (postgres 5434, postgres_test 5436, redis 6380, mailpit 1025/8025, MinIO 9100/9101).
 
 ## Commands
 
-- BE (in `be/`): `make lint test`, `make test-e2e` (needs `postgres_test`), `make migrate`, `make seed`, `make gen`, `make dev` (air) / `make run`.
+- BE (in `be/`): `make lint test` (test needs `postgres_test`), `make migrate`, `make seed`, `make gen`, `make dev`. Homebrew Ruby: `export PATH="/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:$PATH"`.
 - FE (in `fe/`): `pnpm lint && pnpm typecheck && pnpm test && pnpm build`; single app `pnpm --filter admin <script>`.
-- Browser e2e: `scripts/e2e.sh` (Playwright in `fe/apps/e2e`; builds the API, seeds `postgres_test`, runs the admin preview). First run: `pnpm --filter e2e exec playwright install chromium`.
+- Browser e2e: `scripts/e2e.sh` (Playwright in `fe/apps/e2e`; prepares and seeds the DB at `DATABASE_URL`, default `postgres_test`, runs Rails on :3010 and the admin preview). First run: `pnpm --filter e2e exec playwright install chromium`.
 - Smoke: `scripts/smoke.sh` (`API_BASE_URL`, `SUPER_ADMIN_*`; the user must not need 2FA).
 
 ## Backend rules
 
-- Fiber v2 with `Immutable: true` (fasthttp buffer reuse). Keep it; don't stash `c.Body()`/`c.Params()` slices otherwise.
-- Handlers return errors; `httpx.ErrorHandler` renders the envelope `{data,meta?,error?,status}` with Indonesian `messageInd` (add codes to `httpx/envelope.go`). Domain errors are `kernel.E(kind, CODE, message)` package vars in each feature's `domain`; `httpx.ErrorHandler` maps `kind` to status.
-- OpenAPI lives in `internal/platform/docs/openapi.json`; Swagger UI `/api/docs` and raw `/api/docs-json|yaml` are disabled in production. `TestOpenAPICoversRuntimeRoutes` fails when runtime methods/paths drift from the spec.
-- Success helpers: `httpx.OK/Created/Page/NoContent/File`. Lists use `httpx.Pagination` + `httpx.NewPageMeta`.
-- Validation: `httpx.Body`/`httpx.Query` with `validate` tags (custom tag `password` reads `policy.Security`).
-- Routes: public on `api`, self-service on `me` (JWT only), everything else on `rbac.Guarded` whose methods take a required `"resource.action"`, so an undeclared route can't compile; unknown permissions panic at boot.
-- Permission catalog and security limits live only in `internal/policy`. After editing: `make gen` (writes `fe/packages/contracts/src/generated.ts`) and `make seed`.
-- SQL: add queries in `internal/platform/postgres/queries/*.sql`, run `sqlc generate`; never edit `internal/platform/postgres/store`. Schema changes = new goose file in `internal/platform/postgres/migrations` (embedded in the binary). Tables snake_case, IDs UUIDv7 (`kernel.NewID`).
-- Multi-step writes go through `kernel.Tx.Do`. Mutations call `kernel.Auditor.Record(ctx, action, entityType, id, before, after)` explicitly (secrets redacted). The caller is `kernel.PrincipalFrom(ctx)`.
-- Role permissions cache in Redis `role-permissions:<roleId>` 60s; call `rbac.Invalidate` on change. Redis optional (nil client = in-memory limiter, no cache).
-- Passwords: argon2id PHC, node-argon2 compatible (Nest hashes still verify). 2FA secrets AES-GCM keyed by `REFRESH_TOKEN_PEPPER`.
-- Tests: e2e in `internal/server/server_test.go` via `fiber.App.Test` against real Postgres; extend the TRUNCATE list when adding tables.
+- Every response goes through `Envelope` (`{data,meta?,error?,status}`, Indonesian `messageInd` in `Envelope::MESSAGE_IND`). Controllers use `render_ok` / `render_created` / `render_page` / `head :no_content` / `send_download`.
+- Errors: `ApiError.define(status, CODE, message)` constants next to the code that raises them; `ErrorHandling` renders them. Don't render error JSON by hand.
+- Input: `validated(field: { required:, type:, length:, in:, uuid:, email: ... })`, `pagination`, `query_*` helpers. They read `input` (query + body); never read `params[:action]`/`params[:controller]` (Rails routing keys, but also real API fields).
+- Routes: public actions declare `allow_unauthenticated_access`; self-service lives under `Api::V1::Account` (login only); everything else declares `requires_permission "resource.action"` (unknown keys raise at load). Keep `config/openapi/openapi.json` in sync; `spec/requests/openapi_spec.rb` fails on drift. Docs are off in production.
+- Permission catalog and security limits live only in `app/models/policy.rb`. After editing: `make gen` (writes `fe/packages/contracts/src/generated.ts`) and `make seed`.
+- Schema changes = a new migration in `db/migrate`. Tables plural snake_case, ids UUIDv7 (assigned in `ApplicationRecord`).
+- Multi-step writes in a transaction. Mutations call `AuditLog.record(action, entity_type, id, before:, after:)` (secrets redacted). The caller is `Current.user_id` / `current_user`.
+- Role grants cache in `Rails.cache` (`role-permissions:<roleId>`, 60s, Redis when `REDIS_URL`); call `Role.invalidate_grants` on change. Rate limits use the same store.
+- Passwords: argon2id PHC (Go/Nest hashes verify). 2FA secret via Active Record Encryption keyed from `REFRESH_TOKEN_PEPPER`.
+- Jobs: Active Job on Solid Queue (same DB, runs in Puma; `config/recurring.yml` for the daily cleanup).
+- Tests: RSpec request specs in `spec/requests` against real Postgres (`TEST_DATABASE_URL`), each example in a rolled-back transaction; helpers in `spec/support/api_helpers.rb`.
 
 ## Frontend rules
 
