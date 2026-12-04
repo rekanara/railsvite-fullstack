@@ -1,0 +1,10 @@
+#!/bin/sh
+# `migrate` and `seed` mirror the Go binary's subcommands; anything else is
+# run as given, and no arguments starts the server.
+set -e
+case "$1" in
+  migrate) exec bin/rails db:prepare ;;
+  seed) exec bin/rails db:seed ;;
+  "") exec bin/rails server -b 0.0.0.0 ;;
+  *) exec "$@" ;;
+esac
