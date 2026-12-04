@@ -25,3 +25,7 @@ group :development, :test do
   gem "brakeman", require: false              # static security analysis
   gem "rubocop-rails-omakase", require: false # Rails' house style (.rubocop.yml)
 end
+
+group :test do
+  gem "webmock" # stubs outbound HTTP (FCM) in specs
+end

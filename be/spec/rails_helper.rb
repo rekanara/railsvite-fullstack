@@ -6,10 +6,14 @@ ENV["MIDTRANS_SERVER_KEY"] = "test-server-key"
 ENV["WEB_URL"] = "http://web.test"
 ENV["THROTTLE_LIMIT"] = ENV["LOGIN_THROTTLE_LIMIT"] = "100000"
 ENV["SENTRY_DSN"] = ""
+ENV["FIREBASE_SERVICE_ACCOUNT_PATH"] = ""
+ENV["RAISE_ERRORS"] ||= "1" # an unexpected 500 fails the example with its real exception
 require "spec_helper"
 require_relative "../config/environment"
 abort("The Rails environment is running in production mode!") if Rails.env.production?
 require "rspec/rails"
+require "webmock/rspec"
+WebMock.disable_net_connect!(allow_localhost: true) # Postgres, MinIO
 Rails.root.glob("spec/support/**/*.rb").sort.each { require it }
 
 ActiveRecord::Migration.maintain_test_schema!
@@ -22,6 +26,7 @@ RSpec.configure do |config|
   end
   config.use_transactional_fixtures = true
   config.filter_rails_from_backtrace!
-  config.include ApiHelpers, type: :request
+  config.include ApiHelpers
+  config.include ActiveSupport::Testing::TimeHelpers
   config.before { Rails.cache.clear; ActionMailer::Base.deliveries.clear }
 end

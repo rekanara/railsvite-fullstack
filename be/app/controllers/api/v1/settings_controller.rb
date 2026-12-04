@@ -11,9 +11,7 @@ module Api
 
       # Replaces the whole document: omitted keys fall back to defaults.
       def update
-        body = request.request_parameters
-        raise ApiError::Validation, "body: invalid JSON" unless body.is_a?(Hash)
-        document = AppSetting::Document.from_json(body).normalize!
+        document = AppSetting::Document.from_json(json_object).normalize!
         document.validate!
         render_ok AppSetting.replace!(document)
       end

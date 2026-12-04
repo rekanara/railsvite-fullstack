@@ -16,8 +16,7 @@ module Api
 
       # Validates the untrusted body: string values only, bounded fields.
       def midtrans_payload
-        body = request.request_parameters
-        raise ApiError::Validation, "body: invalid JSON" unless body.is_a?(Hash)
+        body = json_object
         body.each { |key, value| raise ApiError::Validation, "#{key}: expected string" unless value.is_a?(String) }
 
         problems = { "order_id" => [ 100, true ], "status_code" => [ 10, true ], "gross_amount" => [ 30, true ],

@@ -74,6 +74,14 @@ module ParamValidation
   # (`action` and `controller` are real field names here: bulk, audit filter).
   def input = @input ||= request.query_parameters.merge(request.request_parameters).with_indifferent_access
 
+  # The JSON body as a Hash. Rails wraps a top-level array or scalar as
+  # {"_json" => ...}; that is not an object, so it is refused.
+  def json_object
+    body = request.request_parameters
+    raise ApiError::Validation, "body: invalid JSON" if !body.is_a?(Hash) || body.key?("_json")
+    body
+  end
+
   def password_rule = { required: true, length: Policy::PASSWORD_LENGTH }
 
   # The :id path segment must be a UUID.
