@@ -1,0 +1,29 @@
+<%# Colours mirror the admin light theme; email clients can't read CSS variables. %>
+<% c = @content; primary = "#0b7a8c"; text = "#0f2328"; muted = "#5d7178"; bg = "#f3f6f7"; border = "#dfe7e9"
+   font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+   safe = ->(url) { url.to_s.match?(%r{\Ahttps?://}i) ? url : nil }
+   logo = safe.(brand.logo_url); button = safe.(c[:button_url]) %>
+<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="color-scheme" content="light"/><title><%= c[:heading] %></title></head>
+<body style="margin:0;padding:0;background:<%= bg %>;font-family:<%= font %>;">
+<% if c[:preheader] %><div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;"><%= c[:preheader] %></div><% end %>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:<%= bg %>;"><tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid <%= border %>;border-radius:12px;overflow:hidden;">
+<tr><td style="height:4px;background:<%= primary %>;font-size:0;line-height:0;">&nbsp;</td></tr>
+<tr><td style="padding:24px 32px 0;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<% if logo %><td style="padding-right:10px;"><img src="<%= logo %>" alt="" height="32" style="display:block;height:32px;width:auto;border:0;"/></td><% end %>
+<td style="font-size:18px;font-weight:700;color:<%= text %>;"><%= brand.app_name %></td></tr></table></td></tr>
+<tr><td style="padding:24px 32px 32px;"><h1 style="margin:0 0 16px;font-size:22px;line-height:30px;font-weight:700;color:<%= text %>;"><%= c[:heading] %></h1>
+<% Array(c[:paragraphs]).each do |p| %><p style="margin:0 0 16px;font-size:15px;line-height:24px;color:<%= text %>;"><%= p %></p><% end %>
+<% if button %>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 20px;"><tr><td style="border-radius:8px;background:<%= primary %>;"><a href="<%= button %>" style="display:inline-block;padding:12px 24px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;"><%= c[:button_text] %></a></td></tr></table>
+<p style="margin:0 0 16px;font-size:12px;line-height:18px;color:<%= muted %>;">Button not working? Copy this link into your browser:<br/><a href="<%= button %>" style="color:<%= primary %>;word-break:break-all;"><%= button %></a></p>
+<% end %>
+<% if c[:code] %><div style="margin:8px 0 20px;padding:16px;text-align:center;background:#eaf5f7;border:1px solid <%= border %>;border-radius:8px;font-family:'SFMono-Regular',Menlo,Consolas,'Courier New',monospace;font-size:32px;font-weight:700;letter-spacing:8px;color:<%= text %>;"><%= c[:code] %></div><% end %>
+<% if c[:note] %><p style="margin:0;font-size:13px;line-height:20px;color:<%= muted %>;"><%= c[:note] %></p><% end %>
+</td></tr><tr><td style="padding:20px 32px;background:<%= bg %>;border-top:1px solid <%= border %>;font-size:12px;line-height:18px;color:<%= muted %>;">
+<% if brand.tagline %><p style="margin:0 0 8px;font-weight:600;color:<%= text %>;"><%= brand.tagline %></p><% end %>
+<% if brand.email_footer %><p style="margin:0 0 8px;"><%= brand.email_footer %></p><% end %>
+<% contact = [ (link_to(brand.support_email, "mailto:#{brand.support_email}", style: "color:#{primary};text-decoration:none;") if brand.support_email), (h(brand.support_phone) if brand.support_phone) ].compact %>
+<% if contact.any? %><p style="margin:0 0 8px;"><%= safe_join(contact, raw(" &nbsp;·&nbsp; ")) %></p><% end %>
+<% if brand.full_address.present? %><p style="margin:0 0 8px;"><%= brand.full_address %></p><% end %>
+<p style="margin:0;">&copy; <%= Time.current.year %> <%= brand.app_name %></p></td></tr></table></td></tr></table></body></html>
