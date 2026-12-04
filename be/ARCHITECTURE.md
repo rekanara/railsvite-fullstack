@@ -62,7 +62,7 @@ Every JSON answer goes through `Envelope` (`app/models/envelope.rb`): `{data, me
 | `platform/docs` | `DocsController` + `config/openapi/openapi.json` |
 | in-memory / Redis rate limiter | `throttle` (built-in `rate_limit`, `Rails.cache` store) |
 | goroutine jobs, cron | Active Job on Solid Queue, `config/recurring.yml` |
-| daily cleanup advisory lock | `Maintenance.cleanup` with `pg_try_advisory_lock` |
+| daily cleanup advisory lock | `Maintenance.cleanup` with `pg_try_advisory_xact_lock` (skips when another worker holds it) |
 | `internal/server/server_test.go` | `spec/requests/*_spec.rb` (`openapi_spec.rb` is the route-drift check) |
 
 Feature packages map by name: `auth` → `AuthController`, `PasswordsController`, `InvitationsController`, `EmailVerificationsController`, `Account::*`, `SignIn`, `PasswordReset`; `users`/`roles`/`rbac` → `UsersController`, `RolesController`, `PermissionsController`, `User`, `Role`; `audit` → `AuditLogsController`; `settings` → `SettingsController`, `AppSetting`; `system` → `SystemController`, `HealthController`; `announcements` → `AnnouncementsController`; `notify` → `NotificationsController`, `DevicesController`, `Notifier`; `files` → `AttachmentsController`, `Account::AvatarsController`; `integrations` → `WebhooksController`, `WebhookEventsController`, `ApiKeysController`.
@@ -75,3 +75,6 @@ Feature packages map by name: `auth` → `AuthController`, `PasswordsController`
 - Read input through `validated(...)` / `input`, not `params`: `params[:action]` and `params[:controller]` are Rails routing keys, and both `action` names are real API fields (bulk users, audit filter).
 - Mutations call `AuditLog.record`. Multi-row writes go in a transaction.
 - New tables: a migration, a model, and nothing else. Specs run inside a rolled-back transaction.
+- `scope` on a grant (`self`/`team`/`all`) is enforced with `scoped(relation, :column)`; today only audit rows are per-user (Go ignores scopes, a deliberate deviation).
+- Tests: N+1 raises in specs (`strict_loading_by_default`), outbound HTTP is blocked (WebMock), and every `/api/v1` action needs a request spec (`spec/support/route_coverage.rb`).
+- Ruby is pinned to 4.0.10 (`.ruby-version`, Dockerfile) for CVE-2026-132825.

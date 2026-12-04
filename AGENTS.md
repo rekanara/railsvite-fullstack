@@ -10,7 +10,7 @@ Rails port of the Go starter (govite-fullstack). HTTP contract (paths, envelope,
 
 ## Commands
 
-- BE (in `be/`): `make lint test` (test needs `postgres_test`), `make migrate`, `make seed`, `make gen`, `make dev`. Homebrew Ruby: `export PATH="/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:$PATH"`.
+- BE (in `be/`): `make check` = `lint` (rubocop-rails-omakase, zeitwerk) + `security` (brakeman, bundler-audit; justify any ignore inline) + `test` (needs `postgres_test`); `bin/ci` runs the same, `make migrate`, `make seed`, `make gen`, `make dev`. Homebrew Ruby: `export PATH="/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:$PATH"`.
 - FE (in `fe/`): `pnpm lint && pnpm typecheck && pnpm test && pnpm build`; single app `pnpm --filter admin <script>`.
 - Browser e2e: `scripts/e2e.sh` (Playwright in `fe/apps/e2e`; prepares and seeds the DB at `DATABASE_URL`, default `postgres_test`, runs Rails on :3010 and the admin preview). First run: `pnpm --filter e2e exec playwright install chromium`.
 - Smoke: `scripts/smoke.sh` (`API_BASE_URL`, `SUPER_ADMIN_*`; the user must not need 2FA).
@@ -27,7 +27,8 @@ Rails port of the Go starter (govite-fullstack). HTTP contract (paths, envelope,
 - Role grants cache in `Rails.cache` (`role-permissions:<roleId>`, 60s, Redis when `REDIS_URL`); call `Role.invalidate_grants` on change. Rate limits use the same store.
 - Passwords: argon2id PHC (Go/Nest hashes verify). 2FA secret via Active Record Encryption keyed from `REFRESH_TOKEN_PEPPER`.
 - Jobs: Active Job on Solid Queue (same DB, runs in Puma; `config/recurring.yml` for the daily cleanup).
-- Tests: RSpec request specs in `spec/requests` against real Postgres (`TEST_DATABASE_URL`), each example in a rolled-back transaction; helpers in `spec/support/api_helpers.rb`.
+- Tests: RSpec request specs in `spec/requests` against real Postgres (`TEST_DATABASE_URL`), each example in a rolled-back transaction; helpers in `spec/support/api_helpers.rb`. Test env sets `strict_loading_by_default` (N+1 raises: preload with `includes`), WebMock blocks outbound HTTP, and a full run fails if any `/api/v1` action has no request spec (`spec/support/route_coverage.rb`).
+- Permission scopes: `scoped(relation, :column)` limits a query to the caller's own rows unless the grant's scope is `all` (used by audit).
 
 ## Frontend rules
 

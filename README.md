@@ -43,7 +43,7 @@ Background jobs (announcement fan-out, mail, the daily cleanup) run on Solid Que
 ## Verification
 
 ```bash
-docker compose up -d postgres_test && cd be && make lint test   # request specs; storage specs run when MinIO is configured
+docker compose up -d postgres_test && cd be && make check   # rubocop, brakeman, bundler-audit, request specs (storage specs run when MinIO is configured)
 cd fe && pnpm lint && pnpm typecheck && pnpm test && pnpm build
 scripts/e2e.sh                                                # browser e2e (Playwright), needs postgres_test
 API_BASE_URL=http://localhost:3000/api/v1 scripts/smoke.sh   # SUPER_ADMIN_* must not require 2FA
