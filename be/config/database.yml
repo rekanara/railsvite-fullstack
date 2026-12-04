@@ -1,0 +1,22 @@
+# DATABASE_URL (from .env) configures development and production; tests use
+# TEST_DATABASE_URL so a test run never touches the dev database.
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 }.to_i + 2 %>
+  # libpq's GSS probe crashes forked processes on macOS (Solid Queue in Puma).
+  gssencmode: disable
+  variables:
+    statement_timeout: 30000
+
+development:
+  <<: *default
+  url: <%= ENV["DATABASE_URL"] %>
+
+test:
+  <<: *default
+  url: <%= ENV.fetch("TEST_DATABASE_URL", "postgres://app:app@localhost:5436/app_test?sslmode=disable") %>
+
+production:
+  <<: *default
+  url: <%= ENV["DATABASE_URL"] %>

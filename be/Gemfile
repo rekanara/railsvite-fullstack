@@ -1,0 +1,23 @@
+source "https://rubygems.org"
+
+gem "rails", "~> 8.1.4"
+gem "pg", "~> 1.1"
+gem "puma", ">= 5.0"
+gem "dotenv"                 # .env in every environment, like the Go config loader
+gem "solid_queue"            # background jobs + the daily cleanup (config/recurring.yml)
+gem "redis", ">= 5"          # optional: shared cache, rate limits, permission cache
+gem "argon2"                 # PHC argon2id, compatible with the Go/Nest hashes
+gem "jwt"                    # access tokens (and the FCM service-account grant)
+gem "rotp"                   # TOTP two-factor
+gem "aws-sdk-s3", require: false # MinIO / S3 object storage
+gem "caxlsx", require: false     # user export as .xlsx
+gem "csv"                    # stdlib CSV is a bundled gem since Ruby 3.4
+gem "rack-cors"              # only active when CORS_ORIGIN is set
+gem "sentry-ruby"
+gem "sentry-rails"
+gem "tzinfo-data", platforms: %i[ windows jruby ]
+
+group :development, :test do
+  gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
+  gem "rspec-rails"
+end
