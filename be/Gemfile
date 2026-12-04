@@ -4,6 +4,7 @@ gem "rails", "~> 8.1.4"
 gem "pg", "~> 1.1"
 gem "puma", ">= 5.0"
 gem "dotenv"                 # .env in every environment, like the Go config loader
+gem "bootsnap", require: false # boot cache (Rails default)
 gem "solid_queue"            # background jobs + the daily cleanup (config/recurring.yml)
 gem "redis", ">= 5"          # optional: shared cache, rate limits, permission cache
 gem "argon2"                 # PHC argon2id, compatible with the Go/Nest hashes
@@ -20,4 +21,7 @@ gem "tzinfo-data", platforms: %i[ windows jruby ]
 group :development, :test do
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
   gem "rspec-rails"
+  gem "bundler-audit", require: false         # known-vulnerable gems (config/bundler-audit.yml)
+  gem "brakeman", require: false              # static security analysis
+  gem "rubocop-rails-omakase", require: false # Rails' house style (.rubocop.yml)
 end

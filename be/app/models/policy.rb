@@ -39,7 +39,7 @@ module Policy
 
   # "30 minutes", "1 day", "7 days" for emails.
   def self.humanize(duration)
-    [[1.day, "day"], [1.hour, "hour"], [1.minute, "minute"]].each do |size, unit|
+    [ [ 1.day, "day" ], [ 1.hour, "hour" ], [ 1.minute, "minute" ] ].each do |size, unit|
       next unless duration >= size && (duration % size).zero?
       n = (duration / size).to_i
       return "#{n} #{unit}#{'s' unless n == 1}"

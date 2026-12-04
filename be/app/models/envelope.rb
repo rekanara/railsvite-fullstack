@@ -79,4 +79,3 @@ module Envelope
     { total:, page:, limit:, totalPages: [ (total + limit - 1) / limit, 1 ].max, **extra }
   end
 end
-

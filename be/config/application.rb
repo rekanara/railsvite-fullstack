@@ -34,7 +34,7 @@ module Railsvite
 
     # Redis is optional: without it the cache (permission cache, rate limits)
     # lives in process memory, which is fine for a single instance.
-    config.cache_store = app.redis_url ? [:redis_cache_store, { url: app.redis_url, namespace: "railsvite" }] : :memory_store
+    config.cache_store = app.redis_url ? [ :redis_cache_store, { url: app.redis_url, namespace: "railsvite" } ] : :memory_store
 
     config.active_job.queue_adapter = :solid_queue
 

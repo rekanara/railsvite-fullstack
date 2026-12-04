@@ -79,7 +79,7 @@ AppConfig = Data.define(
   end
 
   def production? = env == "production"
-  def storage? = [minio_endpoint, minio_access_key, minio_secret_key].all?(&:present?)
+  def storage? = [ minio_endpoint, minio_access_key, minio_secret_key ].all?(&:present?)
   def payment? = midtrans_server_key.present?
   def push? = firebase_service_account_path.present?
   def mailer? = smtp_host.present?

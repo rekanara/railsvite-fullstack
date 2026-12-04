@@ -55,7 +55,7 @@ module ParamValidation
   def type_ok?(value, type)
     case type
     when :string then value.is_a?(String)
-    when :boolean then [true, false].include?(value)
+    when :boolean then [ true, false ].include?(value)
     when :integer then value.is_a?(Integer)
     when :number then value.is_a?(Numeric)
     when :array then value.is_a?(Array)

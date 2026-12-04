@@ -12,7 +12,7 @@ class Announcement < ApplicationRecord
   validates :title, length: { in: 1..200 }
   validates :content, length: { in: 1..10_000 }
   validates :status, inclusion: { in: STATUSES }
-  validates :image_url, length: { maximum: 2048 }, format: { with: %r{\Ahttps?://[^\s/]+}i, message: "must be a URL" }, allow_nil: true
+  validates :image_url, length: { maximum: 2048 }, format: { with: %r{\Ahttps?://[^\s/]+(/\S*)?\z}i, message: "must be a URL" }, allow_nil: true
 
   scope :published, -> { where(status: "published") }
   scope :search, lambda { |term|

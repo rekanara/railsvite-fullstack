@@ -1,0 +1,3 @@
+# Audit all gems in the Gemfile for known security problems (bin/bundler-audit).
+# List a CVE here only with a comment saying why it does not apply.
+ignore: []

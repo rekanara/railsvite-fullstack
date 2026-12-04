@@ -137,8 +137,9 @@ module Api
       def sorted(users)
         column = User::SORTABLE.fetch(query_in(:sort, User::SORTABLE.keys) || "createdAt")
         direction = query_in(:order, %w[asc desc]) || "desc"
-        nulls = %i[full_name last_login_at].include?(column) ? " NULLS LAST" : ""
-        users.order(Arel.sql("users.#{column} #{direction.upcase}#{nulls}"), id: direction)
+        order = User.arel_table[column].public_send(direction)
+        order = order.nulls_last if %i[full_name last_login_at].include?(column)
+        users.order(order, id: direction)
       end
 
       def uploaded_import
