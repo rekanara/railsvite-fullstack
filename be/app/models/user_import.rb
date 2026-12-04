@@ -56,13 +56,23 @@ class UserImport
   end
 
   # Returns { created:, errors: [{ row:, message: }] }.
+  # One transaction: the import lands whole or not at all (invite mails are
+  # enqueued in the same database, so they roll back with it). A row that
+  # turned invalid since the preview (e.g. the email got taken) is reported
+  # instead of aborting.
   def import!
     created = 0
     errors = []
-    rows.each do |row|
-      next errors << { row: row.row, message: row.errors.join("; ") } unless row.valid?
-      User.create_by_admin!(email: row.email, full_name: row.full_name, role_id: row.role_id)
-      created += 1
+    User.transaction do
+      rows.each do |row|
+        next errors << { row: row.row, message: row.errors.join("; ") } unless row.valid?
+        User.transaction(requires_new: true) do
+          User.create_by_admin!(email: row.email, full_name: row.full_name, role_id: row.role_id)
+        end
+        created += 1
+      rescue ApiError, ActiveRecord::RecordInvalid => e
+        errors << { row: row.row, message: e.message }
+      end
     end
     { created:, errors: }
   end

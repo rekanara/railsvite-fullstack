@@ -32,7 +32,10 @@ class SignIn
   def with_totp(challenge_token, code)
     token = UserToken.find_link(UserToken::TWO_FACTOR, challenge_token) or raise TwoFactor::InvalidCode
     two_factor = token.user.two_factor
-    raise TwoFactor::InvalidCode unless two_factor&.verify(code)
+    unless two_factor&.verify(code)
+      token.miss!
+      raise TwoFactor::InvalidCode
+    end
 
     first_time = !two_factor.enabled?
     codes = ApplicationRecord.transaction do
@@ -48,9 +51,12 @@ class SignIn
     token = UserToken.find_link(UserToken::TWO_FACTOR, challenge_token) or raise TwoFactor::InvalidCode
     raise TwoFactor::InvalidCode unless token.user.two_factor&.enabled?
 
-    ApplicationRecord.transaction do
-      raise TwoFactor::InvalidCode unless BackupCode.redeem(token.user, code) && token.use!
+    # false: wrong code (counts as a miss); nil: the challenge was used meanwhile.
+    redeemed = ApplicationRecord.transaction do
+      BackupCode.redeem(token.user, code) && (token.use! || raise(ActiveRecord::Rollback))
     end
+    token.miss! if redeemed == false
+    raise TwoFactor::InvalidCode unless redeemed
     start(token.user)
   end
 

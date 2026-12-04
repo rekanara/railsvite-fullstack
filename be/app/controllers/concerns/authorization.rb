@@ -18,6 +18,12 @@ module Authorization
 
   private
 
+  # Narrows `relation` to the caller's own rows when the grant's scope is
+  # "self" (`column` holds the owning user id); "all" returns it unchanged.
+  def scoped(relation, column)
+    Current.scope&.dig(:kind) == "all" ? relation : relation.where(column => Current.user_id)
+  end
+
   def authorize!(resource, action)
     raise ApiError::NotAuthenticated unless Current.user_id
     grant = Role.grants_for(Current.role_id).find { it[:resource] == resource && it[:action] == action }

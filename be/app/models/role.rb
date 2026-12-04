@@ -51,13 +51,16 @@ class Role < ApplicationRecord
   def replace_permissions!(grants)
     raise SystemImmutable if is_system
     kept = grants.map { "#{it[:resource]}.#{it[:action]}" }
-    role_permissions.each do |current|
-      key = current.key
-      next unless Policy::GUARDED.include?(key) && !kept.include?(key)
-      others = RolePermission.where(resource: current.resource, action: current.action).where.not(role_id: id).count
-      raise LastHolder.new(message: "No role would be left holding #{key}") if others.zero?
-    end
     transaction do
+      # Row locks on every holder of a guarded permission serialize
+      # concurrent edits, so two roles can't both drop the last grant.
+      holders = RolePermission.where(resource: Policy::GUARDED.map { it.split(".").first }).lock.to_a
+      role_permissions.reload.each do |current|
+        key = current.key
+        next unless Policy::GUARDED.include?(key) && !kept.include?(key)
+        others = holders.count { it.key == key && it.role_id != id }
+        raise LastHolder.new(message: "No role would be left holding #{key}") if others.zero?
+      end
       role_permissions.delete_all
       grants.each { role_permissions.create!(it) }
     end

@@ -3,6 +3,8 @@ module Api
     module Account
       # Account-initiated 2FA: status, enrolment, backup codes, reset/disable.
       class TwoFactorController < ApplicationController
+        # These check a password or a TOTP code: same bucket as login.
+        throttle :login, to: Rails.configuration.app.login_throttle_limit, only: %i[enable backup_codes reset disable]
         def show
           two_factor = current_user.two_factor
           enabled = two_factor&.enabled? || false

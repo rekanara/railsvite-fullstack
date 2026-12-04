@@ -53,8 +53,9 @@ module Api
         raise ApiError::Validation, "ids: must be UUIDs" unless ids.all? { it.is_a?(String) && it.match?(ParamValidation::UUID) }
 
         succeeded, failed = [], []
+        users = User.includes(:role).where(id: ids.uniq).index_by(&:id)
         ids.uniq.each do |id|
-          user = User.includes(:role).find_by(id:) or raise User::NotFound
+          user = users[id] or raise User::NotFound
           case input[:action]
           when "delete" then user.soft_delete!(Current.user_id)
           when "restore" then user.restore!

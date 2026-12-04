@@ -31,7 +31,7 @@ class UserToken < ApplicationRecord
     end
 
     def find_link(purpose, raw)
-      usable.find_by(purpose:, token_digest: Secrets.digest(raw.to_s))
+      usable.where(attempts: ...Policy::MAX_CODE_ATTEMPTS).find_by(purpose:, token_digest: Secrets.digest(raw.to_s))
     end
 
     # Checks a mobile code; every miss counts toward MAX_CODE_ATTEMPTS.
@@ -56,6 +56,9 @@ class UserToken < ApplicationRecord
       end
     end
   end
+
+  # A wrong code against this token (2FA challenge); MAX_CODE_ATTEMPTS burns it.
+  def miss! = self.class.update_counters(id, attempts: 1)
 
   # Compare-and-set: false when someone else used it first.
   def use! = self.class.where(id:, used_at: nil).update_all(used_at: Time.current) == 1

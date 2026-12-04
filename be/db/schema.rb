@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -313,6 +313,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_000002) do
     t.datetime "enabled_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "last_used_step"
     t.index ["user_id"], name: "index_two_factors_on_user_id", unique: true
   end
 
@@ -362,6 +363,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_000002) do
 
   add_foreign_key "announcements", "users", column: "author_id"
   add_foreign_key "attachments", "users", column: "owner_id", on_delete: :cascade
+  add_foreign_key "audit_logs", "users", column: "actor_id", on_delete: :nullify
   add_foreign_key "backup_codes", "users", on_delete: :cascade
   add_foreign_key "devices", "users", on_delete: :cascade
   add_foreign_key "notifications", "users", on_delete: :cascade

@@ -1,6 +1,7 @@
 # Branded transactional mail. The brand (name, logo, footer, contact) comes
 # from the app settings at send time.
 class ApplicationMailer < ActionMailer::Base
+  self.delivery_job = MailDeliveryJob
   layout "mailer"
   helper_method :brand
 

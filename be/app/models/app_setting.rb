@@ -32,7 +32,7 @@ class AppSetting < ApplicationRecord
     validates :district, :city, :province, :country, length: { maximum: 100 }
     validates :postal_code, length: { maximum: 20 }
     validates :support_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true
-    validates :logo_url, :banner_url, format: { with: %r{\Ahttps?://[^\s/]+}i, message: "must be a URL" }, allow_nil: true
+    validates :logo_url, :banner_url, format: { with: %r{\Ahttps?://[^\s/]+(/\S*)?\z}i, message: "must be a URL" }, allow_nil: true
     validates :latitude, numericality: { in: -90..90 }, allow_nil: true
     validates :longitude, numericality: { in: -180..180 }, allow_nil: true
     validates :maintenance_retention_days, numericality: { only_integer: true, in: 7..3650 }

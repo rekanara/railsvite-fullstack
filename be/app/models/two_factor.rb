@@ -14,7 +14,7 @@ class TwoFactor < ApplicationRecord
   # Starts (or restarts) enrolment with a fresh secret; disabled until confirmed.
   def self.enroll!(user)
     record = find_or_initialize_by(user:)
-    record.update!(secret: ROTP::Base32.random, enabled_at: nil)
+    record.update!(secret: ROTP::Base32.random, enabled_at: nil, last_used_step: nil)
     record
   end
 
@@ -22,9 +22,15 @@ class TwoFactor < ApplicationRecord
   def enable! = update!(enabled_at: enabled_at || Time.current)
   def provisioning_uri = totp.provisioning_uri(user.email)
 
-  # Accepts the previous, current and next 30-second step.
+  # Accepts the previous, current and next 30-second step, each step once:
+  # a code that already got someone in can't be replayed.
   def verify(code)
-    code.to_s.match?(/\A\d{6}\z/) && totp.verify(code.to_s, drift_behind: 30, drift_ahead: 30).present?
+    return false unless code.to_s.match?(/\A\d{6}\z/)
+    at = totp.verify(code.to_s, drift_behind: 30, drift_ahead: 30, after: last_used_step&.*(totp.interval))
+    return false unless at
+    step = at / totp.interval
+    # Compare-and-set, so two concurrent requests can't both use the step.
+    self.class.where(id:).where("last_used_step IS NULL OR last_used_step < ?", step).update_all(last_used_step: step) == 1
   end
 
   private

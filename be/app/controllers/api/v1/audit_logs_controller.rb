@@ -5,12 +5,12 @@ module Api
 
       def index
         page, limit, = pagination
-        logs = AuditLog.filtered(filters)
+        logs = scoped(AuditLog.filtered(filters), :actor_id)
         render_page logs.limit(limit).offset((page - 1) * limit).map(&:as_json), total: logs.count, page:, limit:
       end
 
       def export
-        rows = AuditLog.filtered(filters).limit(AuditLog::EXPORT_LIMIT).map do |log|
+        rows = scoped(AuditLog.filtered(filters), :actor_id).limit(AuditLog::EXPORT_LIMIT).map do |log|
           [ log.created_at, log.action, log.entity_type, log.entity_id, log.actor_id.to_s, log.before.to_json, log.after.to_json ]
         end
         table = [ %w[createdAt action entityType entityId actorUserId before after], *rows ]
