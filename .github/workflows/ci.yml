@@ -13,6 +13,19 @@ jobs:
         ports: ["5436:5432"]
         options: --health-cmd "pg_isready -U app" --health-interval 5s --health-timeout 5s --health-retries 10
     defaults: { run: { working-directory: be } }
+    # Rails boots (zeitwerk:check, specs) only with these set, and db:prepare
+    # seeds a super admin. CI-only dummies, nothing here is a real secret.
+    env:
+      DATABASE_URL: postgres://app:app@localhost:5436/app_test?sslmode=disable
+      TEST_DATABASE_URL: postgres://app:app@localhost:5436/app_test?sslmode=disable
+      JWT_ACCESS_SECRET: ci-only-secret-at-least-32-characters-long
+      REFRESH_TOKEN_PEPPER: ci-only-pepper-16
+      MINIO_ENDPOINT: localhost:9100
+      MINIO_ACCESS_KEY: minio
+      MINIO_SECRET_KEY: minio12345
+      MINIO_BUCKET: app-test
+      SUPER_ADMIN_EMAIL: ci@app.local
+      SUPER_ADMIN_PASSWORD: CiSecret123!
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
@@ -26,14 +39,6 @@ jobs:
           for i in $(seq 30); do curl -sf localhost:9100/minio/health/live && exit 0; sleep 1; done; docker logs minio; exit 1
       - run: make lint security
       - run: make test
-        env:
-          TEST_DATABASE_URL: postgres://app:app@localhost:5436/app_test?sslmode=disable
-          JWT_ACCESS_SECRET: ci-only-secret-at-least-32-characters-long
-          REFRESH_TOKEN_PEPPER: ci-only-pepper-16
-          MINIO_ENDPOINT: localhost:9100
-          MINIO_ACCESS_KEY: minio
-          MINIO_SECRET_KEY: minio12345
-          MINIO_BUCKET: app-test
       - run: docker build -t api be
         working-directory: .
 
